@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>pdf2text harness</title>
+<style>body{font-family:sans-serif;margin:20px}textarea{width:100%;height:120px}fieldset{margin-bottom:16px}</style>
+</head>
+<body>
+<h1>pdf2text 動作確認用（a-blog cms の管理画面を模したもの）</h1>
+<p>サーバーのルートはワークスペース直下（/web/... と /git/... が見える）であること。</p>
+
+<form id="entryForm">
+  <fieldset>
+    <legend>通常フィールド doc_pdf → doc_text</legend>
+    <div class="js-media-field">
+      <input type="hidden" name="doc_pdf" value="" class="js-value">
+      <input type="hidden" name="field[]" value="doc_pdf">
+      <input type="hidden" name="doc_pdf:extension" value="media">
+    </div>
+    <button type="button" data-set="doc_pdf" data-mid="1">mid=1 interview.pdf</button>
+    <button type="button" data-set="doc_pdf" data-mid="2">mid=2 テキスト層なし</button>
+    <button type="button" data-set="doc_pdf" data-mid="3">mid=3 画像(png)</button>
+    <button type="button" data-set="doc_pdf" data-mid="4">mid=4 flyer.pdf</button>
+    <button type="button" data-set="doc_pdf" data-mid="0">解除</button>
+    <textarea name="doc_text" data-pdf2text-source="doc_pdf"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>フィールドグループ（同名が 2 行）</legend>
+    <table>
+      <tr class="row" id="row1">
+        <td class="js-media-field"><input type="hidden" name="g_pdf[]" value="" class="js-value"></td>
+        <td><button type="button" data-row="row1" data-mid="4">行1に mid=4</button></td>
+        <td><textarea name="g_text[]" data-pdf2text-source="g_pdf"></textarea></td>
+      </tr>
+      <tr class="row" id="row2">
+        <td class="js-media-field"><input type="hidden" name="g_pdf[]" value="" class="js-value"></td>
+        <td><button type="button" data-row="row2" data-mid="1">行2に mid=1</button></td>
+        <td><textarea name="g_text[]" data-pdf2text-source="g_pdf"></textarea></td>
+      </tr>
+    </table>
+  </fieldset>
+</form>
+
+<script>
+// --- a-blog cms 本体の代わり ---
+var MEDIA = {
+  1: { media_id: 1, media_type: 'file', media_ext: 'pdf', media_permalink: '/web/storage/001/202611/interview.pdf' },
+  2: { media_id: 2, media_type: 'file', media_ext: 'pdf', media_permalink: '/web/storage/001/202611/ablogcms_pamphlet_202509-b.pdf' },
+  3: { media_id: 3, media_type: 'image', media_ext: 'png', media_permalink: '/web/themes/system/images/fileicon/pdf.png' },
+  4: { media_id: 4, media_type: 'file', media_ext: 'pdf', media_permalink: '/web/storage/001/202611/license_flyer_202311.pdf' }
+};
+window.ACMS = {
+  Config: { root: '/web/', bid: 1 },
+  Library: { acmsLink: function () { return '/mock/media-edit.json?cache=1'; } }
+};
+var realFetch = window.fetch.bind(window);
+window.fetch = function (url, init) {
+  if (String(url).indexOf('/mock/media-edit.json') === 0) {
+    var mid = new URL(url, location.href).searchParams.get('_mid');
+    var item = MEDIA[mid];
+    return Promise.resolve(new Response(JSON.stringify(item ? { status: 'success', item: item } : { status: 'failure' }), { headers: { 'Content-Type': 'application/json' } }));
+  }
+  return realFetch(url, init);
+};
+// 本体の dispatch-media-field.tsx と同じ手順: 値を書き換えてからバブルするカスタムイベントを発火
+function setMedia(input, mid) {
+  input.value = mid === '0' ? '0' : mid;
+  input.dispatchEvent(new CustomEvent('acms.media-field.change', { bubbles: true }));
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-mid]');
+  if (!b) return;
+  var input = b.dataset.row
+    ? document.querySelector('#' + b.dataset.row + ' input.js-value')
+    : document.querySelector('input[name="' + b.dataset.set + '"]');
+  setMedia(input, b.dataset.mid);
+});
+</script>
+<script src="../../dist/pdf2text.js"></script>
+</body>
+</html>

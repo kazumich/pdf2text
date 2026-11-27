@@ -1,0 +1,108 @@
+# pdf2text
+
+a-blog cms の管理画面で、メディアカスタムフィールドにセットした PDF からテキストを抽出し、
+対になるテキストエリアに入れる JavaScript ライブラリです。
+
+- 抽出はブラウザ上で [pdf.js](https://mozilla.github.io/pdf.js/) が行います。サーバー側の準備や外部 API は不要です
+- プラグインではありません。テーマにファイルを置いて `<script>` を 1 行書くだけで動きます
+- 抽出結果は保存前のテキストエリアに入るので、編集者が確認・修正してから保存できます
+
+## 動作環境
+
+- a-blog cms Ver. 3.2 系（`acms.media-field.change` イベントを発火するバージョン）
+- 本体同梱の `js/dest/cmaps/` を日本語フォントの解釈に使います
+
+## 設置
+
+1. `dist/` の中身をテーマに置きます（例: `themes/<テーマ>/pdf2text/`）
+
+   ```
+   pdf2text/
+   ├── pdf2text.js          # 本体（約 15KB）
+   ├── pdf.min.mjs          # pdf.js（PDF がセットされたときだけ読み込む）
+   └── pdf.worker.min.mjs
+   ```
+
+2. エントリーのカスタムフィールド（`admin/entry/field.html` など）に書きます
+
+   ```html
+   <!-- メディアフィールド（カスタムフィールドメーカーの出力のまま） -->
+   <div class="js-media-field">
+     ...
+     <input type="hidden" name="doc_pdf" value="{doc_pdf}" class="js-value">
+     <input type="hidden" name="field[]" value="doc_pdf">
+     <input type="hidden" name="doc_pdf:extension" value="media">
+   </div>
+
+   <!-- 抽出先。data-pdf2text-source にメディアフィールドの名前を書く -->
+   <textarea name="doc_text" class="acms-admin-form-width-full" rows="10"
+             data-pdf2text-source="doc_pdf">{doc_text}</textarea>
+   <input type="hidden" name="field[]" value="doc_text">
+
+   <script src="/themes/<テーマ>/pdf2text/pdf2text.js" defer></script>
+   ```
+
+## 動作
+
+| 操作 | 結果 |
+|---|---|
+| メディアフィールドに PDF をセット | 自動で抽出してテキストエリアに入れる |
+| テキストエリアに入力済みの状態で PDF を差し替え | 上書きしてよいか確認する |
+| PDF 以外のメディアをセット / メディアを解除 | 何もしない（テキストは消さない） |
+| 「PDF からテキストを抽出」ボタン | セット済みの PDF から抽出し直す（保存済みエントリー用） |
+| 文字が画像・アウトラインの PDF | 抽出できない旨を表示する |
+
+フィールドグループの中でも使えます。同じ行（近い祖先）にあるメディアフィールドとテキストエリアが対になります。
+
+## 整形
+
+プレーンテキストとして次の整形をします。
+
+- 段落の折り返しで入る改行をつなぐ（箇条書き・見出しはつながない）
+- 均等割り付けで入る和文字間の空白（`こ れ ま で`）を取り除く
+- アイコンフォントなどの記号（私用領域の文字）を取り除く
+- 大きな行間とページの区切りは空行にする
+
+## 制限
+
+- 文字が画像やアウトラインになっている PDF（スキャン、入稿用データなど）は抽出できません。OCR はしません
+- 段組やチラシのような自由なレイアウトでは、読む順番が入れ替わることがあります
+- PDF に埋め込まれたテキストが不正確（OCR 済み PDF の誤字など）な場合は、そのまま出ます
+- 表・見出しなどの構造は保持しません（Markdown には変換しません）
+
+## オプション
+
+`<script>` の data 属性で場所を変えられます。通常は不要です。
+
+| 属性 | 既定値 |
+|---|---|
+| `data-cmap-url` | `{ACMS.Config.root}js/dest/cmaps/` |
+| `data-wasm-url` | `{ACMS.Config.root}js/dest/wasm/` |
+| `data-pdfjs-url` | `pdf2text.js` と同じ場所の `pdf.min.mjs` |
+| `data-worker-url` | `pdf2text.js` と同じ場所の `pdf.worker.min.mjs` |
+
+JavaScript から直接使うこともできます。
+
+```js
+const { text, pages } = await Pdf2Text.extractText(arrayBuffer);
+```
+
+## 開発
+
+ビルドは不要です。`dist/pdf2text.js` がそのままソースです。
+
+```bash
+npm install
+npm run vendor   # pdfjs-dist のビルド済みファイルを dist/ にコピー
+npm test         # 整形処理の単体テスト
+node scripts/sample.mjs path/to/file.pdf   # 実 PDF の抽出結果を test/out/ に出力
+```
+
+`test/harness/index.html` は管理画面を模した確認用ページです。ワークスペース直下をルートにした
+HTTP サーバーで開きます。
+
+pdf.js は a-blog cms 本体と同じ `pdfjs-dist` 6.5.438（legacy ビルド）に固定しています。
+
+## ライセンス
+
+pdf.js は Apache License 2.0 です（`dist/LICENSE.pdfjs`）。
