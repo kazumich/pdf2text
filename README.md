@@ -1,7 +1,7 @@
 # pdf2text
 
 a-blog cms の管理画面で、メディアカスタムフィールドにセットした PDF からテキストを抽出し、
-対になるテキストエリアに入れる JavaScript ライブラリです。
+対になるテキストエリア（または hidden フィールド）に入れる JavaScript ライブラリです。
 
 - 抽出はブラウザ上で [pdf.js](https://mozilla.github.io/pdf.js/) が行います。サーバー側の準備や外部 API は不要です
 - プラグインではありません。テーマにファイルを置いて `<script>` を 1 行書くだけで動きます
@@ -39,7 +39,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
              data-pdf2text-source="doc_pdf">{doc_text}</textarea>
    <input type="hidden" name="field[]" value="doc_text">
 
-   <script src="/themes/<テーマ>/pdf2text/pdf2text.js?v=0.2.1" defer></script>
+   <script src="/themes/<テーマ>/pdf2text/pdf2text.js?v=0.3.1" defer></script>
    ```
 
 `?v=` はブラウザのキャッシュ対策です。ライブラリを更新したら数字を変えてください。
@@ -55,7 +55,18 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
 | 「テキストを抽出」ボタン | セット済みの PDF から抽出し直す（保存済みエントリー用） |
 | 文字が画像・アウトラインの PDF | 抽出できない旨を表示する |
 
-フィールドグループの中でも使えます。同じ行（近い祖先）にあるメディアフィールドとテキストエリアが対になります。
+抽出先は `textarea` のほか `input` でも構いません。`type="hidden"` にすると抽出結果は画面に出ず、
+確認なしで常に PDF の内容に合わせます（上書き・解除時の消去とも）。ボタンと状態表示は hidden でも出ます。
+
+```html
+<input type="hidden" name="doc_text" value="{doc_text}" data-pdf2text-source="doc_pdf">
+<input type="hidden" name="field[]" value="doc_text">
+```
+
+`type="text"` など 1 行の入力欄では、ブラウザの仕様で改行が取り除かれます。
+
+フィールドグループの中でも使えます。同じ行にあるメディアフィールドと抽出先が対になります。
+グループの外では、同じフォームの中にあればどこに置いても対になります（1 つのメディアに抽出先を複数置くこともできます）。
 
 ## 整形
 

@@ -3,6 +3,7 @@
  * メディアカスタムフィールドに PDF がセットされたら、対になる textarea に抽出テキストを入れる。
  *
  *   <textarea name="doc_text" data-pdf2text-source="doc_pdf"></textarea>
+ *   <input type="hidden" name="doc_text" data-pdf2text-source="doc_pdf">  （hidden / text でも可）
  *
  * 同じディレクトリに pdf.min.mjs / pdf.worker.min.mjs（pdfjs-dist）を置くこと。
  */
@@ -19,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.2.1';
+  var VERSION = '0.3.1';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -257,24 +258,46 @@
     return String(value).replace(/["\\]/g, '\\$&');
   }
 
-  /** メディアの hidden input に対応する textarea を、近い祖先から順に探す */
+  /**
+   * 対を探す範囲。フィールドグループの行（.sortable-item）の中ならその行、それ以外はフォーム全体。
+   * 行の中に相手がいなければフォーム全体も見る。
+   */
+  function scopes(el) {
+    var list = [];
+    var row = el.closest('.sortable-item');
+    if (row) list.push(row);
+    list.push(el.form || document);
+    return list;
+  }
+
+  /** メディアの hidden input に対応する抽出先（textarea / input）を探す */
   function findTextareas(input) {
-    var selector = 'textarea[' + ATTR + '="' + escapeAttr(fieldName(input.name)) + '"]';
-    for (var node = input.parentElement; node; node = node.parentElement) {
-      var found = node.querySelectorAll(selector);
-      if (found.length) return Array.prototype.slice.call(found);
+    var match = '[' + ATTR + '="' + escapeAttr(fieldName(input.name)) + '"]';
+    var selector = 'textarea' + match + ', input' + match;
+    var list = scopes(input);
+    var row = input.closest('.sortable-item');
+    for (var i = 0; i < list.length; i++) {
+      var found = Array.prototype.filter.call(list[i].querySelectorAll(selector), function (el) {
+        // フォーム全体から探すときは、グループの行に属するもの（雛形の行を含む）を除く
+        return list[i] === row || !el.closest('.sortable-item');
+      });
+      if (found.length) return found;
     }
     return [];
   }
 
-  /** textarea に対応するメディアの hidden input を、近い祖先から順に探す */
+  /** 抽出先に対応するメディアの hidden input を探す */
   function findInput(textarea) {
     var source = textarea.getAttribute(ATTR);
-    for (var node = textarea.parentElement; node; node = node.parentElement) {
-      var inputs = node.querySelectorAll('input[type="hidden"]');
-      for (var i = 0; i < inputs.length; i++) {
-        var name = inputs[i].name || '';
-        if (name.indexOf(':') === -1 && fieldName(name) === source) return inputs[i];
+    var list = scopes(textarea);
+    var row = textarea.closest('.sortable-item');
+    for (var i = 0; i < list.length; i++) {
+      var inputs = list[i].querySelectorAll('input[type="hidden"]');
+      for (var k = 0; k < inputs.length; k++) {
+        var name = inputs[k].name || '';
+        if (inputs[k].hasAttribute(ATTR)) continue; // 抽出先の hidden 自身は除く
+        if (list[i] !== row && inputs[k].closest('.sortable-item')) continue;
+        if (name.indexOf(':') === -1 && fieldName(name) === source) return inputs[k];
       }
     }
     return null;
@@ -333,6 +356,11 @@
     });
   }
 
+  /** 抽出先が画面に見えない hidden か。見えないテキストは確認せず、常に PDF に合わせる */
+  function isHidden(field) {
+    return field.tagName === 'INPUT' && field.type === 'hidden';
+  }
+
   function setValue(textarea, value) {
     textarea.value = value;
     textarea.dispatchEvent(new Event('input', { bubbles: true }));
@@ -346,7 +374,7 @@
       setStatus(textarea, '', '');
       return;
     }
-    if (current !== extracted.get(textarea)) {
+    if (!isHidden(textarea) && current !== extracted.get(textarea)) {
       if (!root.confirm('PDF が解除されました。入力済みのテキストも消去しますか？')) {
         setStatus(textarea, 'テキストは残しました。', '');
         return;
@@ -395,7 +423,7 @@
               return;
             }
             var current = textarea.value.trim();
-            if (auto && current && current !== result.text) {
+            if (auto && !isHidden(textarea) && current && current !== result.text) {
               if (!root.confirm('入力済みのテキストを、PDF から抽出したテキストで上書きしますか？')) {
                 setStatus(textarea, '上書きしませんでした。', '');
                 return;
@@ -414,7 +442,7 @@
   }
 
   function scan() {
-    var list = document.querySelectorAll('textarea[' + ATTR + ']');
+    var list = document.querySelectorAll('textarea[' + ATTR + '], input[' + ATTR + ']');
     for (var i = 0; i < list.length; i++) ensureTools(list[i]);
   }
 
