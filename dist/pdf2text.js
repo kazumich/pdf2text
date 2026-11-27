@@ -19,7 +19,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.1.0';
+  var VERSION = '0.2.1';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -246,6 +246,7 @@
 
   var runs = new WeakMap(); // textarea → 実行番号（古い実行の結果を捨てる）
   var counter = 0;
+  var extracted = new WeakMap(); // textarea → この画面で最後に抽出して入れたテキスト
 
   /** フィールドグループの name="foo[]" / "foo[3]" を foo に揃える */
   function fieldName(name) {
@@ -296,15 +297,7 @@
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'acms-admin-btn-admin pdf2text-button';
-    button.textContent = 'PDF からテキストを抽出';
-    button.addEventListener('click', function () {
-      var input = findInput(textarea);
-      if (!input) {
-        setStatus(textarea, '対応するメディアフィールド「' + textarea.getAttribute(ATTR) + '」が見つかりません。', 'error');
-        return;
-      }
-      run(input, textarea, false);
-    });
+    button.textContent = 'テキストを抽出';
     var status = document.createElement('span');
     status.className = 'pdf2text-status';
     status.setAttribute('aria-live', 'polite');
@@ -340,6 +333,30 @@
     });
   }
 
+  function setValue(textarea, value) {
+    textarea.value = value;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    textarea.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  /** メディアが解除されたとき、抽出テキストも空にする。手を入れたテキストは確認してから消す */
+  function clear(textarea) {
+    var current = textarea.value.trim();
+    if (!current) {
+      setStatus(textarea, '', '');
+      return;
+    }
+    if (current !== extracted.get(textarea)) {
+      if (!root.confirm('PDF が解除されました。入力済みのテキストも消去しますか？')) {
+        setStatus(textarea, 'テキストは残しました。', '');
+        return;
+      }
+    }
+    setValue(textarea, '');
+    extracted.delete(textarea);
+    setStatus(textarea, 'PDF が解除されたため、テキストを消去しました。', '');
+  }
+
   /**
    * @param {HTMLInputElement} input メディアの hidden input（値はメディア ID）
    * @param {HTMLTextAreaElement} textarea
@@ -347,12 +364,13 @@
    */
   function run(input, textarea, auto) {
     var mid = parseInt(input.value, 10);
+    var id = ++counter;
+    runs.set(textarea, id); // 実行中の抽出があれば、その結果は捨てる
     if (!mid) {
-      if (!auto) setStatus(textarea, 'PDF がセットされていません。', 'error');
+      if (auto) clear(textarea);
+      else setStatus(textarea, 'PDF がセットされていません。', 'error');
       return Promise.resolve();
     }
-    var id = ++counter;
-    runs.set(textarea, id);
     function stale() {
       return runs.get(textarea) !== id;
     }
@@ -383,9 +401,8 @@
                 return;
               }
             }
-            textarea.value = result.text;
-            textarea.dispatchEvent(new Event('input', { bubbles: true }));
-            textarea.dispatchEvent(new Event('change', { bubbles: true }));
+            setValue(textarea, result.text);
+            extracted.set(textarea, result.text);
             setStatus(textarea, '抽出しました（' + result.pages + ' ページ / ' + result.text.length + ' 文字）。', 'done');
           });
       })
@@ -412,6 +429,19 @@
       findTextareas(input).forEach(function (textarea) {
         run(input, textarea, true);
       });
+    });
+    // フィールドグループの行は雛形ごと複製されるので、ボタンのクリックは document で受ける
+    document.addEventListener('click', function (event) {
+      var button = event.target && event.target.closest ? event.target.closest('.pdf2text-button') : null;
+      if (!button) return;
+      var textarea = button.parentElement.previousElementSibling;
+      if (!textarea || !textarea.hasAttribute(ATTR)) return;
+      var input = findInput(textarea);
+      if (!input) {
+        setStatus(textarea, '対応するメディアフィールド「' + textarea.getAttribute(ATTR) + '」が見つかりません。', 'error');
+        return;
+      }
+      run(input, textarea, false);
     });
     function start() {
       scan();

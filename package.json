@@ -1,6 +1,6 @@
 {
   "name": "acms-pdf2text",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "description": "a-blog cms 管理画面用: メディアカスタムフィールドの PDF からテキストを抽出して textarea に入れる JS ライブラリ",
   "scripts": {
