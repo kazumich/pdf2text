@@ -10,7 +10,9 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
 ## 動作環境
 
 - a-blog cms Ver. 3.2 系（`acms.media-field.change` イベントを発火するバージョン）
-- 本体同梱の `js/dest/cmaps/` を日本語フォントの解釈に使います
+- 本体同梱の `js/dest/pdf.worker.js`（pdf.js の worker）と `js/dest/cmaps/`（日本語フォントの解釈）を使います
+- 同梱の `pdf.min.js` は本体の pdf.js と同じ版（6.5.438）である必要があります。本体のアップデートで pdf.js の版が
+  変わると「版が合いません」と表示されるので、pdf2text も更新してください
 
 ## 設置
 
@@ -19,8 +21,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
    ```
    pdf2text/
    ├── pdf2text.js          # 本体（約 15KB）
-   ├── pdf.min.js           # pdf.js（PDF がセットされたときだけ読み込む）
-   └── pdf.worker.min.js
+   └── pdf.min.js           # pdf.js（PDF がセットされたときだけ読み込む）
    ```
 
 2. エントリーのカスタムフィールド（`admin/entry/field.html` など）に書きます
@@ -39,7 +40,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
              data-pdf2text-source="doc_pdf">{doc_text}</textarea>
    <input type="hidden" name="field[]" value="doc_text">
 
-   <script src="/themes/<テーマ>/pdf2text/pdf2text.js?v=0.4.1" defer></script>
+   <script src="/themes/<テーマ>/pdf2text/pdf2text.js?v=0.5.0" defer></script>
    ```
 
 `?v=` はブラウザのキャッシュ対策です。ライブラリを更新したら数字を変えてください。
@@ -96,7 +97,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
 | `data-cmap-url` | `{ACMS.Config.root}js/dest/cmaps/` |
 | `data-wasm-url` | `{ACMS.Config.root}js/dest/wasm/` |
 | `data-pdfjs-url` | `pdf2text.js` と同じ場所の `pdf.min.js` |
-| `data-worker-url` | `pdf2text.js` と同じ場所の `pdf.worker.min.js` |
+| `data-worker-url` | `{ACMS.Config.root}js/dest/pdf.worker.js` |
 
 JavaScript から直接使うこともできます。
 

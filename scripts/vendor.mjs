@@ -10,7 +10,7 @@ const to = path.join(root, 'dist');
 
 // 拡張子は .js にする。.mjs を application/octet-stream で返すサーバーがあり、
 // その場合ブラウザは ES モジュールとして読み込めない。
-for (const source of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
+for (const source of ['pdf.min.mjs']) {
   const file = source.replace(/\.mjs$/, '.js');
   fs.copyFileSync(path.join(from, source), path.join(to, file));
   console.log(`dist/${file}  ${(fs.statSync(path.join(to, file)).size / 1024).toFixed(0)} KB`);

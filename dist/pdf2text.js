@@ -5,7 +5,7 @@
  *   <textarea name="doc_text" data-pdf2text-source="doc_pdf"></textarea>
  *   <input type="hidden" name="doc_text" data-pdf2text-source="doc_pdf">  （hidden / text でも可）
  *
- * 同じディレクトリに pdf.min.js / pdf.worker.min.js（pdfjs-dist）を置くこと。
+ * 同じディレクトリに pdf.min.js（pdfjs-dist）を置くこと。worker・CMap・wasm は a-blog cms 本体の js/dest/ を使う。
  */
 (function (root, factory) {
   'use strict';
@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.4.1';
+  var VERSION = '0.5.0';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -177,7 +177,8 @@
     if (!pdfjsPromise) {
       var base = baseUrl();
       pdfjsPromise = import(option('pdfjs-url', base + 'pdf.min.js')).then(function (pdfjs) {
-        pdfjs.GlobalWorkerOptions.workerSrc = option('worker-url', base + 'pdf.worker.min.js');
+        // worker は本体同梱のものを使う。pdf.min.js と版が違うと pdf.js がエラーにする
+        pdfjs.GlobalWorkerOptions.workerSrc = option('worker-url', acmsRoot() + 'js/dest/pdf.worker.js');
         return pdfjs;
       });
       pdfjsPromise.catch(function () {
@@ -451,7 +452,11 @@
       .catch(function (error) {
         if (stale()) return;
         if (root.console) root.console.error('[pdf2text]', error);
-        setStatus(textarea, (error && error.message) || 'テキストの抽出に失敗しました。', 'error');
+        var message = (error && error.message) || 'テキストの抽出に失敗しました。';
+        if (/does not match the Worker version/.test(message)) {
+          message = 'pdf.min.js と a-blog cms 本体の pdf.js の版が合いません。pdf2text を更新してください。';
+        }
+        setStatus(textarea, message, 'error');
       });
   }
 
