@@ -5,7 +5,7 @@
  *   <textarea name="doc_text" data-pdf2text-source="doc_pdf"></textarea>
  *   <input type="hidden" name="doc_text" data-pdf2text-source="doc_pdf">  （hidden / text でも可）
  *
- * 同じディレクトリに pdf.min.mjs / pdf.worker.min.mjs（pdfjs-dist）を置くこと。
+ * 同じディレクトリに pdf.min.js / pdf.worker.min.js（pdfjs-dist）を置くこと。
  */
 (function (root, factory) {
   'use strict';
@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.4.0';
+  var VERSION = '0.4.1';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -176,8 +176,8 @@
   function loadPdfjs() {
     if (!pdfjsPromise) {
       var base = baseUrl();
-      pdfjsPromise = import(option('pdfjs-url', base + 'pdf.min.mjs')).then(function (pdfjs) {
-        pdfjs.GlobalWorkerOptions.workerSrc = option('worker-url', base + 'pdf.worker.min.mjs');
+      pdfjsPromise = import(option('pdfjs-url', base + 'pdf.min.js')).then(function (pdfjs) {
+        pdfjs.GlobalWorkerOptions.workerSrc = option('worker-url', base + 'pdf.worker.min.js');
         return pdfjs;
       });
       pdfjsPromise.catch(function () {
