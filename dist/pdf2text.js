@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.3.1';
+  var VERSION = '0.4.0';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -303,10 +303,22 @@
     return null;
   }
 
+  /** 抽出先に入っている文字数（改行を含む。絵文字などのサロゲートペアは 1 文字） */
+  function countChars(value) {
+    var pairs = value.match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g);
+    return value.length - (pairs ? pairs.length : 0);
+  }
+
+  function countText(textarea) {
+    var count = countChars(textarea.value || '');
+    return count ? count + ' 文字' : '';
+  }
+
+  /** 状態を表示する。伝えることが無いとき（message が空）は、いまの文字数を出す */
   function setStatus(textarea, message, state) {
     var tools = ensureTools(textarea);
     var status = tools.querySelector('.pdf2text-status');
-    status.textContent = message;
+    status.textContent = message || (state === 'busy' ? '' : countText(textarea));
     status.setAttribute('data-state', state || '');
     tools.querySelector('button').disabled = state === 'busy';
   }
@@ -328,6 +340,7 @@
     tools.appendChild(button);
     tools.appendChild(status);
     textarea.insertAdjacentElement('afterend', tools);
+    status.textContent = countText(textarea);
     return tools;
   }
 
@@ -431,7 +444,8 @@
             }
             setValue(textarea, result.text);
             extracted.set(textarea, result.text);
-            setStatus(textarea, '抽出しました（' + result.pages + ' ページ / ' + result.text.length + ' 文字）。', 'done');
+            // ページ数は PDF を読んだ直後にしか分からないので、ここでだけ添える
+            setStatus(textarea, result.pages + ' ページ / ' + countText(textarea), 'done');
           });
       })
       .catch(function (error) {
@@ -470,6 +484,15 @@
         return;
       }
       run(input, textarea, false);
+    });
+    // 手で編集したら、いまの文字数に更新する（抽出中の表示はそのまま）
+    document.addEventListener('input', function (event) {
+      var field = event.target;
+      if (!field || !field.hasAttribute || !field.hasAttribute(ATTR)) return;
+      var next = field.nextElementSibling;
+      if (!next || !next.classList.contains('pdf2text-tools')) return;
+      if (next.querySelector('.pdf2text-status').getAttribute('data-state') === 'busy') return;
+      setStatus(field, '', '');
     });
     function start() {
       scan();
