@@ -16,10 +16,10 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
 
 ## 設置
 
-1. `dist/` の中身をテーマに置きます（例: `themes/<テーマ>/pdf2text/`）
+1. `dist/` の中身をテーマに置きます（例: `themes/<テーマ>/js/`）。2 つが同じディレクトリにあれば、場所は問いません
 
    ```
-   pdf2text/
+   themes/<テーマ>/js/
    ├── pdf2text.js          # 本体（約 15KB）
    └── pdf.min.js           # pdf.js（PDF がセットされたときだけ読み込む）
    ```
@@ -40,7 +40,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
              data-pdf2text-source="doc_pdf">{doc_text}</textarea>
    <input type="hidden" name="field[]" value="doc_text">
 
-   <script src="/themes/<テーマ>/pdf2text/pdf2text.js?v=0.5.0" defer></script>
+   <script src="/themes/<テーマ>/js/pdf2text.js?v=0.5.0" defer></script>
    ```
 
 `?v=` はブラウザのキャッシュ対策です。ライブラリを更新したら数字を変えてください。
