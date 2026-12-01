@@ -40,7 +40,7 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
              data-pdf2text-source="doc_pdf">{doc_text}</textarea>
    <input type="hidden" name="field[]" value="doc_text">
 
-   <script src="/themes/<テーマ>/js/pdf2text.js?v=0.5.0" defer></script>
+   <script src="/themes/<テーマ>/js/pdf2text.js?v=0.5.1" defer></script>
    ```
 
 `?v=` はブラウザのキャッシュ対策です。ライブラリを更新したら数字を変えてください。
@@ -58,7 +58,8 @@ a-blog cms の管理画面で、メディアカスタムフィールドにセッ
 | 編集画面を開いたとき・テキストを編集したとき | ボタンの横に、いまの文字数（`19585 文字`）を表示する |
 
 抽出先は `textarea` のほか `input` でも構いません。`type="hidden"` にすると抽出結果は画面に出ず、
-確認なしで常に PDF の内容に合わせます（上書き・解除時の消去とも）。ボタンと状態表示は hidden でも出ます。
+確認なしで常に PDF の内容に合わせます（上書き・解除時の消去とも）。hidden のときは「テキストを抽出」ボタンを出さず、
+文字数などの状態表示だけを出します。すでに PDF がセットされているエントリーで抽出し直すには、PDF を選び直してください。
 
 ```html
 <input type="hidden" name="doc_text" value="{doc_text}" data-pdf2text-source="doc_pdf">

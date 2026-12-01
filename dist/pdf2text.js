@@ -20,7 +20,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root, script) {
   'use strict';
 
-  var VERSION = '0.5.0';
+  var VERSION = '0.5.1';
   var ATTR = 'data-pdf2text-source';
   var EVENT = 'acms.media-field.change';
 
@@ -321,7 +321,8 @@
     var status = tools.querySelector('.pdf2text-status');
     status.textContent = message || (state === 'busy' ? '' : countText(textarea));
     status.setAttribute('data-state', state || '');
-    tools.querySelector('button').disabled = state === 'busy';
+    var button = tools.querySelector('button');
+    if (button) button.disabled = state === 'busy';
   }
 
   function ensureTools(textarea) {
@@ -338,7 +339,8 @@
     status.className = 'pdf2text-status';
     status.setAttribute('aria-live', 'polite');
     status.style.fontSize = '12px';
-    tools.appendChild(button);
+    // hidden は中身が見えず、PDF の差し替え・解除に常に追従するので、手動のボタンは出さない（状態表示だけ）
+    if (!isHidden(textarea)) tools.appendChild(button);
     tools.appendChild(status);
     textarea.insertAdjacentElement('afterend', tools);
     status.textContent = countText(textarea);
