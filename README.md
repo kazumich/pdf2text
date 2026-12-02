@@ -127,4 +127,6 @@ pdf.js は a-blog cms 本体と同じ `pdfjs-dist` 6.5.438（legacy ビルド）
 
 ## ライセンス
 
-pdf.js は Apache License 2.0 です（`dist/LICENSE.pdfjs`）。
+pdf2text は MIT License です（`LICENSE`）。
+
+同梱している pdf.js（`dist/pdf.min.js`）は Apache License 2.0 です（`dist/LICENSE.pdfjs`）。
